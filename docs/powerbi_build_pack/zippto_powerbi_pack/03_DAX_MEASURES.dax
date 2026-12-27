@@ -1,0 +1,425 @@
+/*
+Zippto Night Owl — Power BI measures
+Create these as measures in Power BI Desktop.
+Model assumptions and fixed-cost allocation notes are in README_START_HERE.md.
+*/
+
+-- Core volume and value
+Delivered Orders =
+COUNTROWS ( FactOrders )
+
+Delivered Orders Since Launch =
+CALCULATE (
+    [Delivered Orders],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+Total GMV =
+SUM ( FactOrders[gmv] )
+
+Total GMV Since Launch =
+CALCULATE (
+    [Total GMV],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+Refunded GMV =
+SUM ( FactOrders[refund_amount] )
+
+Refunded GMV Since Launch =
+CALCULATE (
+    [Refunded GMV],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+Net GMV =
+SUM ( FactOrders[net_gmv] )
+
+Net GMV Since Launch =
+CALCULATE (
+    [Net GMV],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+Total Discounts =
+SUM ( FactOrders[discount] )
+
+Net Revenue =
+SUM ( FactOrders[net_revenue] )
+
+Rider Cost =
+SUM ( FactOrders[rider_cost_per_order] )
+
+Packaging Cost =
+SUM ( FactOrders[packaging_cost] )
+
+Variable Contribution Margin =
+SUM ( FactOrders[variable_contribution_margin] )
+
+Variable Contribution Margin Since Launch =
+CALCULATE (
+    [Variable Contribution Margin],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+Net Revenue Since Launch =
+CALCULATE (
+    [Net Revenue],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+-- Day / night metrics (all explicitly since launch)
+Night Orders =
+CALCULATE (
+    [Delivered Orders],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+)
+
+Day Orders =
+CALCULATE (
+    [Delivered Orders],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = FALSE () )
+)
+
+Night Order Share =
+DIVIDE ( [Night Orders], [Delivered Orders Since Launch] )
+
+AOV =
+DIVIDE ( [Total GMV], [Delivered Orders] )
+
+Night AOV =
+CALCULATE (
+    [AOV],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+)
+
+Day AOV =
+CALCULATE (
+    [AOV],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = FALSE () )
+)
+
+On-Time Orders =
+CALCULATE (
+    [Delivered Orders],
+    KEEPFILTERS ( FactOrders[is_on_time] = TRUE () )
+)
+
+On-Time % =
+DIVIDE ( [On-Time Orders], [Delivered Orders] )
+
+Night On-Time % =
+CALCULATE (
+    [On-Time %],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+)
+
+Day On-Time % =
+CALCULATE (
+    [On-Time %],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = FALSE () )
+)
+
+Refund Rate =
+DIVIDE ( [Refunded GMV], [Total GMV] )
+
+Night Refund Rate =
+CALCULATE (
+    [Refund Rate],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+)
+
+Day Refund Rate =
+CALCULATE (
+    [Refund Rate],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = FALSE () )
+)
+
+-- Fixed store-night costs. The fixed-cost fact is not joined to orders.
+-- At an hour-band row, this returns fixed costs only for night rows (00-03).
+Night Store Cost (Full) =
+VAR HasNightInCurrentTimeContext =
+    COUNTROWS (
+        CALCULATETABLE (
+            VALUES ( DimTime[day_night] ),
+            KEEPFILTERS ( DimTime[day_night] = "Night" )
+        )
+    ) > 0
+RETURN
+    IF (
+        HasNightInCurrentTimeContext,
+        SUM ( FactStoreNightCosts[night_store_cost] ),
+        0
+    )
+
+-- Allocation for a group-filtered operational comparison.
+-- Fixed cost is allocated by that group's share of night orders in the same
+-- selected City/Date/Time context. This is an accounting allocation only,
+-- not a causal treatment effect.
+Night Store Cost (Allocated) =
+VAR HasNightInCurrentTimeContext =
+    COUNTROWS (
+        CALCULATETABLE (
+            VALUES ( DimTime[day_night] ),
+            KEEPFILTERS ( DimTime[day_night] = "Night" )
+        )
+    ) > 0
+VAR FixedCost =
+    [Night Store Cost (Full)]
+VAR AllGroupNightOrders =
+    CALCULATE (
+        [Night Orders],
+        REMOVEFILTERS ( DimExperimentGroup )
+    )
+VAR CurrentGroupNightOrders =
+    [Night Orders]
+RETURN
+    IF (
+        NOT HasNightInCurrentTimeContext,
+        0,
+        IF (
+            AllGroupNightOrders > 0,
+            FixedCost * DIVIDE ( CurrentGroupNightOrders, AllGroupNightOrders ),
+            FixedCost
+        )
+    )
+
+Contribution Margin (Operational) =
+[Variable Contribution Margin Since Launch] - [Night Store Cost (Allocated)]
+
+Contribution Margin per Order =
+DIVIDE ( [Contribution Margin (Operational)], [Delivered Orders Since Launch] )
+
+Night Contribution Margin (Portfolio) =
+CALCULATE (
+    [Variable Contribution Margin],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+) - [Night Store Cost (Full)]
+
+Night Contribution Margin (Selected Slice) =
+CALCULATE (
+    [Variable Contribution Margin],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+) - [Night Store Cost (Allocated)]
+
+Night CM per Order =
+DIVIDE ( [Night Contribution Margin (Selected Slice)], [Night Orders] )
+
+Day Contribution Margin =
+CALCULATE (
+    [Variable Contribution Margin],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = FALSE () )
+)
+
+Day CM per Order =
+DIVIDE ( [Day Contribution Margin], [Day Orders] )
+
+CM % of Net Revenue =
+DIVIDE ( [Contribution Margin (Operational)], [Net Revenue Since Launch] )
+
+-- Repeat rate: customers with >=1 night order, of whom >=2 night orders.
+-- Week, city, and other report filters remain in effect.
+Night Repeat Rate =
+VAR CustomersWithNightOrders =
+    CALCULATETABLE (
+        ADDCOLUMNS (
+            VALUES ( FactOrders[customer_id] ),
+            "@NightOrderCount", CALCULATE ( COUNTROWS ( FactOrders ) )
+        ),
+        KEEPFILTERS ( FactOrders[is_night] = TRUE () ),
+        KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+    )
+VAR RepeatCustomers =
+    COUNTROWS (
+        FILTER ( CustomersWithNightOrders, [@NightOrderCount] >= 2 )
+    )
+RETURN
+    DIVIDE ( RepeatCustomers, COUNTROWS ( CustomersWithNightOrders ) )
+
+Night Customers =
+CALCULATE (
+    DISTINCTCOUNT ( FactOrders[customer_id] ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () ),
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+Repeat Night Customers =
+VAR CustomersWithNightOrders =
+    CALCULATETABLE (
+        ADDCOLUMNS (
+            VALUES ( FactOrders[customer_id] ),
+            "@NightOrderCount", CALCULATE ( COUNTROWS ( FactOrders ) )
+        ),
+        KEEPFILTERS ( FactOrders[is_night] = TRUE () ),
+        KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+    )
+RETURN
+    COUNTROWS (
+        FILTER ( CustomersWithNightOrders, [@NightOrderCount] >= 2 )
+    )
+
+-- Experiment: ITT denominator includes all assigned users, including zero-order users.
+-- Week/hour slicers are removed from the denominator; City and Experiment Group remain.
+Assigned Users =
+DISTINCTCOUNT ( FactExperimentUsers[customer_id] )
+
+Assigned Users (Ignore Week and Hour) =
+CALCULATE (
+    [Assigned Users],
+    REMOVEFILTERS ( DimDate ),
+    REMOVEFILTERS ( DimTime )
+)
+
+Night Orders per Assigned User =
+DIVIDE (
+    [Night Orders],
+    [Assigned Users (Ignore Week and Hour)]
+)
+
+
+Prelaunch Orders =
+CALCULATE (
+    [Delivered Orders],
+    KEEPFILTERS ( FactOrders[since_launch] = FALSE () )
+)
+
+Prelaunch Orders per Assigned User =
+DIVIDE ( [Prelaunch Orders], [Assigned Users (Ignore Week and Hour)] )
+
+Prelaunch GMV per Assigned User =
+VAR PrelaunchGMV =
+    CALCULATE (
+        [Total GMV],
+        KEEPFILTERS ( FactOrders[since_launch] = FALSE () )
+    )
+RETURN
+    DIVIDE ( PrelaunchGMV, [Assigned Users (Ignore Week and Hour)] )
+
+Night Converters =
+CALCULATE (
+    DISTINCTCOUNT ( FactOrders[customer_id] ),
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+)
+
+Night Conversion Rate =
+DIVIDE ( [Night Converters], [Assigned Users (Ignore Week and Hour)] )
+
+Overall Converters =
+CALCULATE (
+    DISTINCTCOUNT ( FactOrders[customer_id] ),
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () )
+)
+
+Overall Conversion Rate =
+DIVIDE ( [Overall Converters], [Assigned Users (Ignore Week and Hour)] )
+
+Overall Orders per Assigned User =
+DIVIDE ( [Delivered Orders Since Launch], [Assigned Users (Ignore Week and Hour)] )
+
+Total GMV per Assigned User =
+DIVIDE ( [Total GMV Since Launch], [Assigned Users (Ignore Week and Hour)] )
+
+Total Net Revenue per Assigned User =
+DIVIDE ( [Net Revenue Since Launch], [Assigned Users (Ignore Week and Hour)] )
+
+Total Variable CM per Assigned User =
+DIVIDE ( [Variable Contribution Margin Since Launch], [Assigned Users (Ignore Week and Hour)] )
+
+Free Delivery Night Orders per User =
+CALCULATE (
+    [Night Orders per Assigned User],
+    REMOVEFILTERS ( DimExperimentGroup ),
+    DimExperimentGroup[experiment_group] = "free_delivery"
+)
+
+Control Night Orders per User =
+CALCULATE (
+    [Night Orders per Assigned User],
+    REMOVEFILTERS ( DimExperimentGroup ),
+    DimExperimentGroup[experiment_group] = "control"
+)
+
+Experiment Night Orders Lift % =
+DIVIDE (
+    [Free Delivery Night Orders per User] - [Control Night Orders per User],
+    [Control Night Orders per User]
+)
+
+Night Variable CM per Assigned User =
+VAR NightVariableCM =
+    CALCULATE (
+        [Variable Contribution Margin],
+        KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+        KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+    )
+RETURN
+    DIVIDE ( NightVariableCM, [Assigned Users (Ignore Week and Hour)] )
+
+Free Delivery Night Variable CM per User =
+CALCULATE (
+    [Night Variable CM per Assigned User],
+    REMOVEFILTERS ( DimExperimentGroup ),
+    DimExperimentGroup[experiment_group] = "free_delivery"
+)
+
+Control Night Variable CM per User =
+CALCULATE (
+    [Night Variable CM per Assigned User],
+    REMOVEFILTERS ( DimExperimentGroup ),
+    DimExperimentGroup[experiment_group] = "control"
+)
+
+Night Variable CM per Night Order =
+DIVIDE (
+    CALCULATE (
+        [Variable Contribution Margin],
+        KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+        KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+    ),
+    [Night Orders]
+)
+
+Night AOV by Experiment Group =
+CALCULATE (
+    [AOV],
+    KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+    KEEPFILTERS ( FactOrders[is_night] = TRUE () )
+)
+
+Day Orders per Assigned User =
+VAR DayOrderCount =
+    CALCULATE (
+        [Delivered Orders],
+        KEEPFILTERS ( FactOrders[since_launch] = TRUE () ),
+        KEEPFILTERS ( FactOrders[is_night] = FALSE () )
+    )
+RETURN
+    DIVIDE ( DayOrderCount, [Assigned Users (Ignore Week and Hour)] )
+
+-- Operational benchmarks
+Store-Nights in Context =
+COUNTROWS ( FactStoreNightCosts )
+
+Average Store-Night Cost =
+DIVIDE ( [Night Store Cost (Full)], [Store-Nights in Context] )
+
+Orders per Store-Night =
+DIVIDE ( [Night Orders], [Store-Nights in Context] )
+
+Store-Night Breakeven Orders =
+DIVIDE ( [Average Store-Night Cost], [Night Variable CM per Night Order] )
+
+Breakeven Gap (Orders per Store-Night) =
+[Orders per Store-Night] - [Store-Night Breakeven Orders]

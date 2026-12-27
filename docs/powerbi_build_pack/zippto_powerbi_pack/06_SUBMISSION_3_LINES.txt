@@ -1,0 +1,3 @@
+Built a Power BI dashboard for Zippto Night Owl covering 16-week order performance, city and hourly unit economics, delivery SLAs, refunds and repeat behaviour.
+Evaluated the randomized free-delivery experiment at assigned-user level, including confidence intervals, weekly treatment decay and contribution-margin impact.
+Combined reproducible SQL/Python data-quality controls with a city-level operating and pricing recommendation for the CFO.

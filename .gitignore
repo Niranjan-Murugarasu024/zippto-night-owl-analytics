@@ -1,0 +1,204 @@
+# ============================================================
+# ZIPTTO NIGHT OWL — PUBLIC REPOSITORY EXCLUSIONS
+# Keep source code, relevant documentation, SQL, tests,
+# Streamlit app and approved public dashboard data.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. OPERATING SYSTEM FILES
+# ------------------------------------------------------------
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+desktop.ini
+$RECYCLE.BIN/
+ehthumbs.db
+
+
+# ------------------------------------------------------------
+# 2. PYTHON ENVIRONMENTS AND GENERATED FILES
+# ------------------------------------------------------------
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+.venv/
+venv/
+env/
+ENV/
+virtualenv/
+.python-version.local
+
+pip-wheel-metadata/
+build/
+dist/
+.eggs/
+*.egg
+*.egg-info/
+
+wheels/
+share/python-wheels/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+.tox/
+.nox/
+.hypothesis/
+
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+
+# ------------------------------------------------------------
+# 3. JUPYTER AND NOTEBOOK CHECKPOINTS
+# ------------------------------------------------------------
+
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+
+# ------------------------------------------------------------
+# 4. SECRETS AND CREDENTIALS
+# ------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+
+secrets.toml
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+
+credentials.json
+service-account*.json
+client_secret*.json
+token.json
+
+
+# ------------------------------------------------------------
+# 5. LOCAL EDITOR AND IDE FILES
+# ------------------------------------------------------------
+
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+*.swp
+*.swo
+*.swn
+*~
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+
+# ------------------------------------------------------------
+# 6. TEMPORARY FILES AND LOGS
+# ------------------------------------------------------------
+
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*.log
+*.pid
+*.seed
+*.stackdump
+
+.~lock.*#
+
+
+# ------------------------------------------------------------
+# 7. PRIVATE AND INTERMEDIATE PROJECT DATA
+# These are anchored to the project root.
+# ------------------------------------------------------------
+
+/data/
+/source_data/
+/backups/
+/outputs/
+/release/
+
+
+# ------------------------------------------------------------
+# 8. LOCAL ANALYTICAL DATABASES
+# ------------------------------------------------------------
+
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+
+
+# ------------------------------------------------------------
+# 9. LARGE COLUMNAR AND INTERMEDIATE DATASETS
+# ------------------------------------------------------------
+
+*.parquet
+*.pq
+*.feather
+*.arrow
+*.orc
+*.avro
+
+
+# ------------------------------------------------------------
+# 10. POWER BI LOCAL AND RELEASE ARTIFACTS
+# ------------------------------------------------------------
+
+/powerbi/
+
+*.pbix
+*.pbit
+*.abf
+
+**/.pbi/
+**/localSettings.json
+**/cache.abf
+
+
+# ------------------------------------------------------------
+# 11. STREAMLIT LOCAL CONFIGURATION
+# Root .streamlit/config.toml is intentionally retained.
+# Consolidate the app's theme into the root config first.
+# ------------------------------------------------------------
+
+/streamlit_app/.streamlit/
+
+
+# ------------------------------------------------------------
+# 12. OTHER GENERATED OR LOCAL BUILD OUTPUTS
+# ------------------------------------------------------------
+
+node_modules/
+.next/
+.parcel-cache/
+.turbo/
+.cache/
+temp/
+tmp/

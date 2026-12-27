@@ -1,0 +1,2 @@
+total_cities,active_stores,night_enabled_stores,source_tables,bronze_orders_rows,duplicates_removed,retained_silver_records,silver_base_orders,linked_refund_records,all_period_refund_amount,itt_assigned_users,zero_delivered_users,zero_any_order_users,cancelled_only_users,automated_tests_passed
+4,28,16,17,340249,3702,336547,326542,10005,3374553.45,42000,4420,4272,148,65
